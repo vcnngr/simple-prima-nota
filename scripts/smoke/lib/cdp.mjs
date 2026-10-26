@@ -14,7 +14,7 @@ export async function avvia({ chrome, profilo, porta = 9300 + Math.floor(Math.ra
     '--hide-scrollbars', `--remote-debugging-port=${porta}`, `--user-data-dir=${profilo}`, 'about:blank'
   ], { stdio: 'ignore' });
   let versione;
-  for (let i = 0; i < 100 && !versione; i++) {
+  for (let i = 0; i < 300 && !versione; i++) {
     try { versione = await (await fetch(`http://127.0.0.1:${porta}/json/version`)).json(); } catch { await attendi(100); }
   }
   if (!versione) { proc.kill(); throw new Error('Chrome non risponde'); }

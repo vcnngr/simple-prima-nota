@@ -125,10 +125,16 @@ else
   SEME=$(echo "$LR" | python3 -c "
 import sys,json;r=json.load(sys.stdin)
 print(json.dumps({'pn_server':'$SIMBASE','token':r['token'],'user_type':'user','user':json.dumps(r['user'])}))")
-  # giro <nome> <seme json|null> <condizione python su r>: app con la sonda, rapporto, foto
+  # giro <nome> <seme json|null> <condizione python su r> [blocca]: app con la sonda,
+  # rapporto, foto. Con «blocca» l'app non chiama StatusBar.setStyle (controprova).
   giro() {
     rm -rf "$T/run.app" "$T/sonda.json"; cp -R "$APPB" "$T/run.app"
-    sed -e "s#__SEME__#$2#" -e "s#__ASCOLTO__#http://localhost:$PORTA_A/#" "$R/scripts/smoke/lib/a1-sonda.js" > "$T/run.app/public/sonda.js"
+    python3 -c "import sys;s=open(sys.argv[1]).read().replace('__SEME__',sys.argv[2]).replace('__ASCOLTO__',sys.argv[3]);open(sys.argv[4],'w').write(s)" \
+      "$R/scripts/smoke/lib/a1-sonda.js" "$2" "http://localhost:$PORTA_A/" "$T/run.app/public/sonda.js"
+    # controprova: la chiamata della barra di stato in app/nativo.js diventa getInfo()
+    [ "${4:-}" = blocca ] && python3 -c "
+import glob,re,sys;f=glob.glob(sys.argv[1]+'/static/nativo-*.js')[0];s=open(f).read()
+s,n=re.subn(r'\.setStyle\(\{style:', '.getInfo({style:', s);open(f,'w').write(s);print('bloccate',n)" "$T/run.app/public"
     python3 -c "import re,sys;p=sys.argv[1];s=open(p).read();open(p,'w').write(s.replace('<script','<script src=\"/sonda.js\"></script><script',1))" "$T/run.app/public/index.html"
     xcrun simctl uninstall "$SIM" net.ingrosso.primanota >/dev/null 2>&1
     xcrun simctl install "$SIM" "$T/run.app" && xcrun simctl launch "$SIM" net.ingrosso.primanota >/dev/null
@@ -141,9 +147,14 @@ print(json.dumps({'pn_server':'$SIMBASE','token':r['token'],'user_type':'user','
     cat "$T/sonda.json" 2>/dev/null
   }
   r() { python3 -c "import json;r=json.load(open('$T/sonda.json'));print($1)" 2>/dev/null || echo "-"; }
-  # ora <file>: minimo e massimo di luminosita' nella zona dell'ora (in alto a sinistra)
-  ora() { magick "$1" -crop "$(magick identify -format '%[fx:int(w*0.21)]x%[fx:int(h*0.032)]+%[fx:int(w*0.07)]+%[fx:int(h*0.017)]' "$1")" \
-    -colorspace gray -format '%[fx:minima] %[fx:maxima]' info: 2>/dev/null; }
+  # ora <file>: minimo e massimo di luminosita' sull'ora (in alto a sinistra) e
+  # sfondo della barra fra l'ora e la Dynamic Island, dove non c'e' testo.
+  ora() {
+    local z s
+    z=$(magick identify -format '%[fx:int(w*0.13)]x%[fx:int(h*0.025)]+%[fx:int(w*0.12)]+%[fx:int(h*0.025)]' "$1")
+    s=$(magick identify -format '%[fx:int(w*0.06)]x%[fx:int(h*0.025)]+%[fx:int(w*0.26)]+%[fx:int(h*0.025)]' "$1")
+    echo "$(magick "$1" -crop "$z" -alpha off -colorspace gray -format '%[fx:minima] %[fx:maxima]' info: 2>/dev/null) $(magick "$1" -crop "$s" -alpha off -colorspace gray -format '%[fx:mean]' info: 2>/dev/null)"
+  }
 
   giro primo-avvio null "r.get('benvenuto')" > "$T/r1"
   eq "primo avvio nella WebView: /benvenuto" "/benvenuto|True" "$(r "r['percorso'],'|',r['benvenuto']" | tr -d ' ')"
@@ -153,15 +164,19 @@ print(json.dumps({'pn_server':'$SIMBASE','token':r['token'],'user_type':'user','
   giro chiaro "$SEME" "r.get('estratto') and r.get('aspetto')=='chiaro'" > "$T/r2"
   eq "sessione seminata: Estratto dal server" "/|user|True" "$(r "r['percorso'],'|',r['shell'],'|',r['estratto']" | tr -d ' ')"
   eq "testata sotto la safe area" "True" "$(r "r['testata'] is not None and r['testata']>=r['inset']")"
-  read -r MIN MAX <<< "$(ora "$FOTO/sim-chiaro.png")"
-  eq "aspetto chiaro: ora della barra di stato scura" "True" "$(python3 -c "print(${MIN:-1}<0.35)")"
+  read -r MIN MAX SFONDO <<< "$(ora "$FOTO/sim-chiaro.png")"
+  eq "aspetto chiaro: sfondo chiaro, ora scura" "True" "$(python3 -c "print(${SFONDO:-0}>0.5 and ${MIN:-1}<0.35)")"
 
   curl -s -X PUT "$API/auth/preferenze" -H "Authorization: Bearer $UT" "${JSON[@]}" -d '{"aspetto":"scuro"}' >/dev/null
   giro scuro "$SEME" "r.get('estratto') and r.get('aspetto')=='scuro'" > "$T/r3"
   eq "aspetto scuro dall'account" "scuro|True" "$(r "r['aspetto'],'|',r['estratto']" | tr -d ' ')"
-  read -r MIN MAX <<< "$(ora "$FOTO/sim-scuro.png")"
-  eq "aspetto scuro: ora della barra di stato chiara" "True" "$(python3 -c "print(${MAX:-0}>0.7)")"
-  echo "  zona dell'ora: chiaro $(ora "$FOTO/sim-chiaro.png") · scuro $MIN $MAX"
+  read -r MIN MAX SFONDO <<< "$(ora "$FOTO/sim-scuro.png")"
+  eq "aspetto scuro: sfondo scuro, ora chiara" "True" "$(python3 -c "print(${SFONDO:-1}<0.5 and ${MAX:-0}>0.7)")"
+  giro scuro-controprova "$SEME" "r.get('estratto') and r.get('aspetto')=='scuro'" blocca > "$T/r4"
+  eq "controprova: una chiamata a setStyle tolta dall'app" "bloccate 1" "$(head -1 "$T/r4")"
+  read -r MIN4 MAX4 SFONDO4 <<< "$(ora "$FOTO/sim-scuro-controprova.png")"
+  eq "controprova, plugin bloccato: l'ora resta scura sul tema scuro" "False" "$(python3 -c "print(${SFONDO4:-1}<0.5 and ${MAX4:-0}>0.7)")"
+  echo "  ora (min max sfondo): chiaro $(ora "$FOTO/sim-chiaro.png") · scuro $MIN $MAX $SFONDO"
 fi
 echo "  fotografie: $FOTO"
 

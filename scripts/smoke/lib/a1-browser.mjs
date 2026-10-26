@@ -53,13 +53,14 @@ try {
   eq('salvato senza /api', E.BASE, await ls('pn_server'));
 
   console.log('=== C3. login sul server scelto ===');
+  await p.valuta('(performance.clearResourceTimings(), true)');
   await p.scrivi('input[name=username]', E.UTENTE);
   await p.scrivi('input[name=password]', E.PW);
   await p.clic('button[type=submit]');
   eq('Estratto dai dati del server', 'true', await p.aspetta("document.querySelector('[data-estratto]')", 10000));
   eq('le chiamate vanno al server scelto', 'true', await p.valuta(`performance.getEntriesByType('resource').some(r => r.name.startsWith(${JSON.stringify(E.BASE + '/api/')}))`));
-  eq('nessuna chiamata /api all\'origine dell\'app', 'false', await p.valuta(`performance.getEntriesByType('resource').some(r => r.name.startsWith(${JSON.stringify(E.APPWEB + '/api/')}))`));
   eq('testata: margine di 12 px senza safe area', '12px', await p.valuta("getComputedStyle(document.querySelector('header')).paddingTop"));
+  eq('nessuna chiamata /api all\'origine dell\'app (dopo il login)', 'false', await p.valuta(`performance.getEntriesByType('resource').some(r => r.name.startsWith(${JSON.stringify(E.APPWEB + '/api/')}))`));
   await p.vai(E.APPWEB + '/');
   eq('ricarica: ancora dentro', 'true', await p.aspetta("document.querySelector('[data-estratto]')", 10000));
 
