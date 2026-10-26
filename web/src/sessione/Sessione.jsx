@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { CHIAVI, ErroreApi, eventi, tipoSessione } from '../api/client';
 import { accountApi } from '../api/account';
 import { applica, copiaLocale, PREDEFINITE } from '../tema/tema';
+import { APP, dimenticaServer, salvaServer, serverSalvato } from '../app/server';
 
 const Contesto = createContext(null);
 
@@ -35,6 +36,13 @@ export function SessioneProvider({ children }) {
 
   // Avvio: chi ha un token ritrova account e preferenze dal server.
   const carica = useCallback(async () => {
+    // App senza server scelto: prima il primo avvio (/benvenuto).
+    if (APP && !serverSalvato()) {
+      pulisci();
+      applica(copiaLocale());
+      setStato({ fase: 'senza_server', tipo: null, account: null, preferenze: null });
+      return;
+    }
     const tipo = tipoSessione();
     if (!tipo) {
       applica(copiaLocale());
@@ -108,8 +116,16 @@ export function SessioneProvider({ children }) {
     }
   }, [stato.preferenze, stato.tipo]);
 
-  const valore = useMemo(() => ({ ...stato, accedi, registra, esci, ricarica: carica, cambiaPreferenze, nuovoToken, aggiornaAccount }),
-    [stato, accedi, registra, esci, carica, cambiaPreferenze, nuovoToken, aggiornaAccount]);
+  // App: cambio del server. Le sessioni sono di un server solo: si esce sempre.
+  const scegliServer = useCallback((url) => {
+    pulisci();
+    qc.clear();
+    if (url) salvaServer(url); else dimenticaServer();
+    setStato({ fase: url ? 'anonimo' : 'senza_server', tipo: null, account: null, preferenze: null });
+  }, [qc]);
+
+  const valore = useMemo(() => ({ ...stato, accedi, registra, esci, ricarica: carica, cambiaPreferenze, nuovoToken, aggiornaAccount, scegliServer }),
+    [stato, accedi, registra, esci, carica, cambiaPreferenze, nuovoToken, aggiornaAccount, scegliServer]);
   return <Contesto.Provider value={valore}>{children}</Contesto.Provider>;
 }
 

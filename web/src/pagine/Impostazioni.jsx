@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { ChevronRight, LogOut } from 'lucide-react';
 import { useSessione } from '../sessione/Sessione';
 import { ASPETTI, TEMI, VISTE } from '../tema/tema';
+import { APP, serverSalvato } from '../app/server';
 
 const NOMI = {
   registro: 'Registro', bottega: 'Bottega', chiaro: 'Chiaro', scuro: 'Scuro', automatico: 'Automatico',
@@ -29,7 +30,8 @@ function Scelta({ nome, valori, attuale, onScegli, occupato, colonne = 3 }) {
 }
 
 export default function Impostazioni() {
-  const { preferenze, cambiaPreferenze, esci, tipo } = useSessione();
+  const { preferenze, cambiaPreferenze, esci, tipo, scegliServer } = useSessione();
+  const [cambio, setCambio] = useState(false);
   const [occupato, setOccupato] = useState(false);
   const [errore, setErrore] = useState('');
 
@@ -61,6 +63,22 @@ export default function Impostazioni() {
             <Link key={a} to={a} className="flex items-center justify-between px-4 py-3">{t}<ChevronRight size={18} aria-hidden="true" className="text-tenue" /></Link>
           ))}
         </nav>
+      )}
+      {APP && (
+        <section className="space-y-2 rounded-2xl border border-bordo bg-superficie p-4" data-server>
+          <p className="text-sm text-tenue">Server</p>
+          <p className="break-all font-mono text-sm" data-server-attuale>{serverSalvato()}</p>
+          {!cambio
+            ? <button type="button" onClick={() => setCambio(true)} className="text-sm text-principale" data-cambia-server>Cambia server</button>
+            : <div className="space-y-2">
+                <p className="text-sm">Per cambiare server esci dall'account. I dati restano sul server di adesso.</p>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => setCambio(false)} className="flex-1 rounded-lg border border-bordo px-3 py-2 text-sm">Annulla</button>
+                  <button type="button" onClick={() => scegliServer(null)} data-conferma-server
+                    className="flex-1 rounded-lg bg-uscita px-3 py-2 text-sm font-semibold text-fondo">Esci e cambia</button>
+                </div>
+              </div>}
+        </section>
       )}
       <button type="button" onClick={esci} className="flex items-center gap-2 rounded-lg border border-bordo px-4 py-2 text-sm text-uscita">
         <LogOut size={18} aria-hidden="true" /> Esci

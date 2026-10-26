@@ -42,7 +42,7 @@ export default function Shell() {
       </aside>
 
       <div className="flex min-h-full flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex items-center justify-between border-b border-bordo bg-superficie/95 px-4 py-3 backdrop-blur md:px-8">
+        <header className="sticky top-0 z-10 flex items-center justify-between border-b border-bordo bg-superficie/95 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur md:px-8">
           <span className="font-importi text-lg text-secondario md:invisible">Prima Nota</span>
           <Link to={v.impostazioni} className="flex items-center gap-2 text-sm text-tenue" aria-label="Impostazioni">
             <span className="max-w-40 truncate">{nome}</span>

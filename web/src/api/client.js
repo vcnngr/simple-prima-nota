@@ -1,9 +1,10 @@
 // Unico punto di accesso all'API. Ogni chiamata porta il token del tipo di
 // sessione attivo: utente -> localStorage.token, studio ->
 // localStorage.commercialista_token (mai l'uno al posto dell'altro).
-// Indirizzo del server: lo stesso sito (predefinito) o VITE_API_BASE alla build
-// (app iOS, fase APP). E' l'unico punto da cambiare.
-const BASE = `${import.meta.env.VITE_API_BASE || ''}/api`;
+// Indirizzo del server: lo stesso sito (predefinito), VITE_API_BASE alla build,
+// o nell'app iOS il server scelto al primo avvio (app/server.js, fase APP).
+import { APP, serverSalvato } from '../app/server';
+const base = () => `${APP ? serverSalvato() : import.meta.env.VITE_API_BASE || ''}/api`;
 
 export const CHIAVI = {
   user: { token: 'token', account: 'user' },
@@ -33,7 +34,7 @@ export const eventi = new EventTarget();
 // corpo FormData (allegati): il browser mette da se' il Content-Type multipart.
 // comeFile: la risposta e' un file -> { blob, nome } (download con il token).
 export async function chiama(percorso, { metodo = 'GET', corpo, params, segnale, anonimo = false, comeFile = false } = {}) {
-  const url = new URL(BASE + percorso, window.location.origin);
+  const url = new URL(base() + percorso, window.location.origin);
   if (params) {
     for (const [k, v] of Object.entries(params)) {
       if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, v);

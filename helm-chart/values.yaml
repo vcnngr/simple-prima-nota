@@ -234,6 +234,9 @@ backend:
     # nginx del frontend), 1 senza. Si scavalcano solo indirizzi privati; vedi
     # backend/config/proxy.js. Dietro altri proxy, o un elenco di reti fidate.
     # TRUST_PROXY: 2
+    # App iOS (fase APP): origini ammesse da CORS, separate da virgole. Non
+    # impostata = capacitor://localhost; "-" = nessuna app.
+    # APP_ORIGINS: capacitor://localhost
     MAX_FILE_SIZE: 10485760
     LOG_LEVEL: info
     # Posta: notifiche (W4), reset password e conferma email (W6). Senza SMTP_HOST

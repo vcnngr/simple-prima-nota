@@ -19,6 +19,7 @@ import Permessi from './pagine/Permessi';
 import { AccessiCliente, Chat as ChatStudio, ChatCliente, Cliente, Clienti, DaFare, MovimentiCliente, ReportCliente } from './pagine/Portale';
 import Conti from './pagine/Conti';
 import Conto from './pagine/Conto';
+import Benvenuto from './pagine/Benvenuto';
 
 function Attesa() {
   return <div className="flex min-h-full items-center justify-center text-tenue" role="status">Caricamento…</div>;
@@ -28,6 +29,7 @@ function Attesa() {
 function Richiede({ tipo }) {
   const s = useSessione();
   if (s.fase === 'caricamento') return <Attesa />;
+  if (s.fase === 'senza_server') return <Navigate to="/benvenuto" replace />;
   if (s.fase === 'errore') {
     return (
       <div className="flex min-h-full flex-col items-center justify-center gap-3 p-4 text-center">
@@ -43,10 +45,12 @@ function Richiede({ tipo }) {
 
 function Pubblica() {
   const s = useSessione();
+  if (s.fase === 'senza_server') return <Navigate to="/benvenuto" replace />;
   return s.fase === 'caricamento' ? <Attesa /> : <Outlet />;
 }
 
 const router = createBrowserRouter([
+  { path: '/benvenuto', element: <Benvenuto /> },
   {
     element: <Pubblica />,
     children: [

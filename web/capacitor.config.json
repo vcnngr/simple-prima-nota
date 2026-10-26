@@ -1,0 +1,6 @@
+{
+  "appId": "net.ingrosso.primanota",
+  "appName": "Prima Nota",
+  "webDir": "dist",
+  "ios": { "contentInset": "never" }
+}

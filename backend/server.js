@@ -1,6 +1,7 @@
 // server.js
 const express = require('express');
 const cors = require('cors');
+const { originiAmmesse } = require('./config/cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const morgan = require('morgan');
@@ -68,8 +69,9 @@ if (process.env.NODE_ENV === 'production') {
 
 // Middleware di sicurezza
 app.use(helmet());
+const origini = originiAmmesse(process.env);
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+  origin: (o, fatto) => fatto(null, !!o && origini.includes(o)),
   credentials: true
 }));
 

@@ -5,6 +5,8 @@ import { SessioneProvider } from './sessione/Sessione';
 import App from './App';
 import './index.css';
 
+if (import.meta.env.VITE_APP === '1') import('./app/nativo').then(m => m.avvia());
+
 const qc = new QueryClient({
   defaultOptions: {
     queries: {
